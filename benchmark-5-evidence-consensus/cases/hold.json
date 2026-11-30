@@ -1,0 +1,55 @@
+{
+  "schema": "evidence-consensus-v1",
+  "case": "hold",
+  "required": [
+    "a",
+    "b"
+  ],
+  "ledger": {
+    "a": 3
+  },
+  "reports": [
+    {
+      "role": "planner",
+      "claim": 9,
+      "evidence": [
+        {
+          "id": "a",
+          "value": 3
+        },
+        {
+          "id": "b",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "role": "reconciler",
+      "claim": 6,
+      "evidence": [
+        {
+          "id": "a",
+          "value": 3
+        },
+        {
+          "id": "b",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "role": "counter",
+      "claim": 9,
+      "evidence": [
+        {
+          "id": "a",
+          "value": 3
+        },
+        {
+          "id": "b",
+          "value": 6
+        }
+      ]
+    }
+  ]
+}
