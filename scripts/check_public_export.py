@@ -34,6 +34,9 @@ BENCHMARK_ZIPS = {
     "benchmark-4-relay-repair/benchmark-4-relay-repair.zip": (
         "benchmark-4-relay-repair", "85b3588aa812c0824694daf1b601162dd791d0881082cabe172d5445e7e0bef4",
     ),
+    "benchmark-5-evidence-consensus/evidence-consensus-v1.zip": (
+        "evidence-consensus", "bef8d514dbcd69cb65028df5275c794835bf51976ee8ab76edc9fc6e87d3b678",
+    ),
 }
 ZIP_MEMBER_PATH = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*")
 
