@@ -31,6 +31,9 @@ BENCHMARK_ZIPS = {
     "benchmark-3-relay-dispatch/benchmark-3-relay-dispatch.zip": (
         "benchmark-3-relay-dispatch", "7395ff10ed84432f3c2adf8aa22f888b027179a921593cae482a7268a667814a",
     ),
+    "benchmark-4-relay-repair/benchmark-4-relay-repair.zip": (
+        "benchmark-4-relay-repair", "85b3588aa812c0824694daf1b601162dd791d0881082cabe172d5445e7e0bef4",
+    ),
 }
 ZIP_MEMBER_PATH = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*")
 
@@ -211,3 +214,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

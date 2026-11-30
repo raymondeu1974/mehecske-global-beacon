@@ -1,0 +1,37 @@
+{
+  "events": [
+    {
+      "blocked": [
+        "allocate",
+        "release"
+      ],
+      "event": "halt",
+      "expected_sha256": "dbce759b8289dc8c964a0380bd92b9718777a0c15baf452b5dc4fb4a878b8f2a",
+      "rejected_sha256": "f7933f7824142430099248b13a7a380e10680e58fb9e194c79a72016753ef5b0",
+      "role": "measure"
+    },
+    {
+      "event": "repair",
+      "new_sha256": "dbce759b8289dc8c964a0380bd92b9718777a0c15baf452b5dc4fb4a878b8f2a",
+      "old_sha256": "f7933f7824142430099248b13a7a380e10680e58fb9e194c79a72016753ef5b0",
+      "role": "measure"
+    },
+    {
+      "event": "replay",
+      "new_sha256": "430b74e7c6adf6d75cdbd32dbe18355ee64a10a4600ca714418242f2359e2239",
+      "old_sha256": "dd894a7a295683a51310a2af477329a30532989d51aca582eda34f740f233011",
+      "role": "allocate"
+    },
+    {
+      "event": "replay",
+      "new_sha256": "094cea517fdf3b47ce310a8702dad72470e18794954842ef24f671d0769f2285",
+      "old_sha256": "4b69c3c18251edc688920f1a9572702808612439e064e86552032a698fb55607",
+      "role": "release"
+    },
+    {
+      "event": "commit",
+      "release_sha256": "094cea517fdf3b47ce310a8702dad72470e18794954842ef24f671d0769f2285"
+    }
+  ],
+  "instance_sha256": "f9d3fdaddded7fc8e2670091d7292429ce73dd3176852ee17dadb416b9854eb9"
+}
