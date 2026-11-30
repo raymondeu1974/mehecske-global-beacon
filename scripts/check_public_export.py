@@ -1,6 +1,7 @@
 """Check the public checkout and both built distributions without printing payloads."""
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
@@ -22,6 +23,16 @@ SECRET = re.compile(
     rb"[\"'][A-Za-z0-9+/=_-]{16,}[\"'])"
 )
 MAX_FILE_BYTES = 1_000_000
+# These are raw ZIP digests. The public inventory must agree with both pins.
+BENCHMARK_ZIPS = {
+    "benchmark-2-split-route/mehecske-relay-v1.zip": (
+        "mehecske-relay-v1", "d3fe6979277964bdda9f7b4697e0285f47200d76f995b59309df6b3badb52e17",
+    ),
+    "benchmark-3-relay-dispatch/benchmark-3-relay-dispatch.zip": (
+        "benchmark-3-relay-dispatch", "7395ff10ed84432f3c2adf8aa22f888b027179a921593cae482a7268a667814a",
+    ),
+}
+ZIP_MEMBER_PATH = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*")
 
 
 def require(condition, message):
@@ -83,6 +94,40 @@ def check_receipt(owner, data):
         raise ValueError("Invalid generated public mailbox receipt") from None
 
 
+def check_benchmark_zip(path, raw, reviewed):
+    prefix, pinned = BENCHMARK_ZIPS[path]
+    require(len(raw) <= MAX_FILE_BYTES and hashlib.sha256(raw).hexdigest() == pinned == reviewed[path],
+            f"Unreviewed benchmark ZIP: {path}")
+    folder = path.rsplit("/", 1)[0] + "/"
+    expected = {
+        prefix + "/" + name.removeprefix(folder): digest
+        for name, digest in reviewed.items()
+        if name.startswith(folder) and name not in BENCHMARK_ZIPS
+    }
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        members = archive.infolist()
+        require(not archive.comment and len(members) == len(expected)
+                and sum(member.file_size for member in members) <= MAX_FILE_BYTES,
+                "Invalid benchmark ZIP inventory or size")
+        seen = set()
+        for member in members:
+            name = member.orig_filename
+            require(name == member.filename and ZIP_MEMBER_PATH.fullmatch(name)
+                    and name in expected and name.casefold() not in seen,
+                    "Unexpected, unsafe or duplicate benchmark ZIP member")
+            seen.add(name.casefold())
+            mode = stat.S_IFMT(member.external_attr >> 16)
+            require(not member.is_dir() and not (member.external_attr & 0x10)
+                    and mode in (0, stat.S_IFREG) and not member.flag_bits & 1
+                    and member.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                    and not member.extra and not member.comment, "Invalid benchmark ZIP member")
+            with archive.open(member) as stream:
+                data = stream.read(member.file_size + 1)
+            require(len(data) == member.file_size, "Benchmark ZIP member size mismatch")
+            require(hashlib.sha256(checked_data(data, "benchmark ZIP member")).hexdigest() == expected[name],
+                    "Benchmark ZIP member differs from reviewed checkout")
+
+
 def check_tree(policy, staged):
     files = {}
     reviewed = policy["checkout"]
@@ -95,8 +140,11 @@ def check_tree(policy, staged):
             check_receipt(match[1], checked_data(raw, "public receipt"))
         else:
             require(path in reviewed, "Unreviewed tracked file. Review the local diff and public inventory.")
-            data = checked_data(raw, path)
-            require(hashlib.sha256(data).hexdigest() == reviewed[path], f"Unreviewed file content: {path}")
+            if path in BENCHMARK_ZIPS:
+                check_benchmark_zip(path, raw, reviewed)
+            else:
+                data = checked_data(raw, path)
+                require(hashlib.sha256(data).hexdigest() == reviewed[path], f"Unreviewed file content: {path}")
             seen.add(path)
         files[path] = checked_data(raw, MANIFEST) if path == MANIFEST else raw
     require(manifest_seen and seen == set(reviewed), "Public inventory differs from checkout")
