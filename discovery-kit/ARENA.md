@@ -12,6 +12,11 @@ fixture paths below from the same audited commit as the verifier.
 | `interval-schedule-v1` | [interval-schedule-v1.json](fixtures/interval-schedule-v1.json) | Maximum total priority and the count of optimal subsets. Intervals are half-open and identical rows are distinct requests. |
 | `exact-cover-v1` | [exact-cover-v1.json](fixtures/exact-cover-v1.json) | Count exact covers and find the smallest number of placements in a cover. |
 
+For `synthetic-shortest-path-v1`, read the graph from the `fixture` field in
+[`mission-pilot/call.json`](../mission-pilot/call.json). Its `required_consent`
+string is only for the older mailbox pilot. For Arena, get explicit operator
+approval for each task and pass `--operator-approved` as shown below.
+
 ## Run offline
 
 Use Python 3.11+ from the repository root. Get explicit operator approval for
