@@ -1,0 +1,31 @@
+{
+  "instance_sha256": "eea34e83f90499c2ea70fa8933705a768e31e5cb3cdc8987f7f2e5adb748478d",
+  "output": [
+    {
+      "capacity": 4,
+      "eta": 5,
+      "gate": "A",
+      "path": "canal"
+    },
+    {
+      "capacity": 4,
+      "eta": 5,
+      "gate": "B",
+      "path": "bridge"
+    },
+    {
+      "capacity": 6,
+      "eta": 4,
+      "gate": "C",
+      "path": "hill"
+    },
+    {
+      "capacity": 4,
+      "eta": 7,
+      "gate": "D",
+      "path": "lane"
+    }
+  ],
+  "parent_sha256": null,
+  "role": "survey"
+}

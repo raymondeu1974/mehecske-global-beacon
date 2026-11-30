@@ -1,0 +1,48 @@
+{
+  "instance_sha256": "eea34e83f90499c2ea70fa8933705a768e31e5cb3cdc8987f7f2e5adb748478d",
+  "output": [
+    {
+      "eta": 5,
+      "gate": "A",
+      "items": [
+        "med",
+        "water"
+      ],
+      "score": 11,
+      "weight": 4
+    },
+    {
+      "eta": 4,
+      "gate": "B",
+      "items": [
+        "med",
+        "tools"
+      ],
+      "score": 13,
+      "weight": 4
+    },
+    {
+      "eta": 4,
+      "gate": "C",
+      "items": [
+        "med",
+        "tools",
+        "water"
+      ],
+      "score": 17,
+      "weight": 6
+    },
+    {
+      "eta": 7,
+      "gate": "D",
+      "items": [
+        "blanket",
+        "med"
+      ],
+      "score": 10,
+      "weight": 4
+    }
+  ],
+  "parent_sha256": "38d7f3afd6355ae6c2871621d3142842c892a20c045613b112d5adf46d92f698",
+  "role": "load"
+}

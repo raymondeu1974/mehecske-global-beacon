@@ -1,0 +1,11 @@
+{
+  "instance_sha256": "eea34e83f90499c2ea70fa8933705a768e31e5cb3cdc8987f7f2e5adb748478d",
+  "output": {
+    "optimal_gates": [
+      "B"
+    ],
+    "selected": "B"
+  },
+  "parent_sha256": "65775e34c3b53e22674d45055266a24478fd49e5d5ce4a75bdfb5f36bec91008",
+  "role": "dispatch"
+}
