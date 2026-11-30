@@ -1,0 +1,10 @@
+{
+  "instance_sha256": "f9d3fdaddded7fc8e2670091d7292429ce73dd3176852ee17dadb416b9854eb9",
+  "output": {
+    "units": 3
+  },
+  "parents": {
+    "measure": "dbce759b8289dc8c964a0380bd92b9718777a0c15baf452b5dc4fb4a878b8f2a"
+  },
+  "role": "allocate"
+}

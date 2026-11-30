@@ -1,0 +1,6 @@
+{
+  "demand": 4,
+  "min_stock": 5,
+  "readings": [8, 3, 5],
+  "reserve": 2
+}

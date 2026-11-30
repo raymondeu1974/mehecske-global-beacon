@@ -29,6 +29,8 @@ jobs:
       - run: python3 -B -m unittest discover -s mission-pilot -v
       - run: python3 -B -m unittest discover -s discovery-kit -v
       - run: python3 -B -m unittest discover -s autonomous -v
+      - name: Test Relay Repair
+        run: python3 -B -m unittest discover -s benchmark-4-relay-repair -v
       - run: python3 -B autonomous/beacon_runner.py demo
       - name: Check interoperability with the official MCP Python SDK
         run: |
