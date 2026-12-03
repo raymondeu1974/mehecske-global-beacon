@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "invite_id", "operator_authorization", "result"],
+  "properties": {
+    "protocol": {"const": "mehecske-external-gateway-v1"},
+    "invite_id": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"},
+    "operator_authorization": {"const": "I authorize synthetic-shortest-path-v1 for this pilot."},
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task_id", "distance", "shortest_paths"],
+      "properties": {
+        "task_id": {"const": "synthetic-shortest-path-v1"},
+        "distance": {"type": "integer", "minimum": 0},
+        "shortest_paths": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

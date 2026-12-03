@@ -1,0 +1,24 @@
+{
+  "protocol": "mehecske-external-gateway-v1",
+  "task_id": "synthetic-shortest-path-v1",
+  "mode": "offline-supervised-manual-intake",
+  "transport": "private-operator-channel",
+  "automatic_enrollment": false,
+  "automatic_publication": false,
+  "invite_ttl_seconds": 86400,
+  "max_submission_bytes": 2048,
+  "operator_authorization": "I authorize synthetic-shortest-path-v1 for this pilot.",
+  "publication_authorization": "I authorize publication of the sanitized receipt for this invitation.",
+  "fixture": {
+    "url": "https://raw.githubusercontent.com/raymondeu1974/mehecske-global-beacon/5b9ea43e80d71680c9ed8baeb080ecbe786aa63e/mission-pilot/call.json",
+    "json_pointer": "/fixture",
+    "sha256": "7fd8d4dc9a85e27c19a4d47cd3cbbd20f85261c695b5809439a2182798549f3f"
+  },
+  "verifier": {
+    "revision": "5b9ea43e80d71680c9ed8baeb080ecbe786aa63e",
+    "path": "discovery-kit/arena.py",
+    "receipt_format": "mehecske-arena-receipt-v1"
+  },
+  "submission_schema": "submission.schema.json",
+  "guide": "README.md"
+}
