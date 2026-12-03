@@ -72,8 +72,10 @@ It produces a local reproduction and does not add to the supervised tally.
 
 4. Optionally authorize publication separately via the same channel, using
    the manifest's publication statement and specifying your invitation ID. The
-   exportable evidence contains a stable digest derived from the invitation ID,
-   the pinned verifier revision and the deterministic receipt. To withdraw publication permission or
+   exportable evidence contains a stable identifier derived from the invitation
+   ID, along with the pinned verifier revision and deterministic receipt. Anyone who
+   knows the private invitation ID can correlate it with the export. Keep the
+   ID in the private channel and avoid shared command logs. To withdraw publication permission or
    revoke participation, ask the maintainer privately and specify the ID.
    Previously distributed copies and public history may persist.
 
@@ -114,8 +116,10 @@ private channel. Confirm the sender at intake and accept a local regular JSON
 file only. The CLI runs the existing Arena verifier and fixed dependencies
 from the pinned local Git object. The sole participant input handed to Arena
 is the validated three-field JSON result. Use a private staging directory
-controlled by the maintainer for the answer file. Keep the checkout and the
-ledger inaccessible to participants. Authenticate the operator again for any
+controlled by the maintainer for the answer file, with parent directories
+that participants cannot modify. Copy the received bytes into a fresh regular
+file there. Keep the checkout, its Git configuration, and the ledger
+inaccessible to participants. Authenticate the operator again for any
 consent, withdrawal or revocation request. CLI flags record the maintainer's
 checks and local filesystem access controls who can apply them.
 

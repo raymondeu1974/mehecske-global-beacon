@@ -136,6 +136,41 @@ class PilotTest(unittest.TestCase):
             self.assertIsNone(db.execute("SELECT receipt FROM invitations").fetchone()[0])
             self.assertEqual(db.execute("SELECT event FROM events").fetchall(), [("invited",)])
 
+    def test_retains_no_result_when_revoked_during_verification(self):
+        invite_id = self.invite()
+        args = gateway.argparse.Namespace(
+            action="submit", invite_id=invite_id, file=self.answer, confirm_sender=True,
+        )
+
+        def verify_after_revocation(result, kind):
+            self.run_gateway("revoke", invite_id)
+            return {"reproduced": True}
+
+        with closing(sqlite3.connect(self.db)) as db:
+            with patch.object(gateway, "verify", side_effect=verify_after_revocation):
+                with self.assertRaisesRegex(ValueError, "used or revoked"):
+                    with db:
+                        gateway.execute(db, args)
+            self.assertEqual(db.execute("SELECT receipt, revoked FROM invitations").fetchone(),
+                             (None, 1))
+            self.assertEqual(db.execute("SELECT event FROM events ORDER BY seq").fetchall(),
+                             [("invited",), ("participation-revoked",)])
+
+    def test_submission_rejects_file_replaced_before_open(self):
+        invite_id = self.invite()
+        original_open = gateway.os.open
+        contents = self.answer.read_bytes()
+
+        def replace_before_open(path, flags):
+            path.rename(path.with_suffix(".original"))
+            path.write_bytes(contents)
+            return original_open(path, flags)
+
+        with patch.object(gateway.os, "open", side_effect=replace_before_open):
+            with self.assertRaisesRegex(ValueError, "regular local file"):
+                gateway.read_submission(self.answer, invite_id)
+        self.assertTrue(self.submit(invite_id)["reproduced"])
+
     def test_concurrent_submission_accepts_once(self):
         invite_id = self.invite()
         command = [

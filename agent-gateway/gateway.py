@@ -5,9 +5,11 @@ from contextlib import closing
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -42,10 +44,21 @@ def unique_object(pairs):
 
 def read_submission(path, invite_id):
     limit = MANIFEST["max_submission_bytes"]
-    if path.is_symlink() or not path.is_file():
-        raise ValueError("Submission must be a regular local file")
-    with path.open("rb") as source:
-        raw = source.read(limit + 1)
+    error = "Submission must be a regular local file"
+    before = path.lstat()
+    if not stat.S_ISREG(before.st_mode):
+        raise ValueError(error)
+    flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0)
+             | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    fd = os.open(path, flags)
+    try:
+        opened = os.fstat(fd)
+        if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(before, opened):
+            raise ValueError(error)
+        with os.fdopen(fd, "rb", closefd=False) as source:
+            raw = source.read(limit + 1)
+    finally:
+        os.close(fd)
     if len(raw) > limit:
         raise ValueError("Submission exceeds size limit")
     value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
@@ -112,9 +125,9 @@ def setup(db):
     )""")
 
 
-def record(db, invite_id, event):
+def record(db, invite_id, event, *, now=None):
     db.execute("INSERT INTO events(utc_unix, invitation, event) VALUES (?, ?, ?)",
-               (int(time.time()), invite_id, event))
+               (int(time.time()) if now is None else now, invite_id, event))
 
 
 def snapshot(db):
@@ -148,7 +161,9 @@ def status(db):
         "active_independence_reviewed_runs": db.execute(
             "SELECT count(*) FROM invitations WHERE reviewed=1 AND revoked=0"
         ).fetchone()[0],
-        "public_evidence_eligible": len(snapshot(db)["evidence"]),
+        "public_evidence_eligible": db.execute(
+            "SELECT count(*) FROM invitations WHERE reviewed=1 AND publish=1 AND revoked=0"
+        ).fetchone()[0],
     }
 
 
@@ -181,16 +196,27 @@ def execute(db, args):
         try:
             checked = verify(read_submission(args.file, invite_id), kind)
         except (ValueError, RecursionError):
-            record(db, invite_id, "submission-rejected")
-            return {"error": "Submission rejected"}
-        if int(time.time()) >= expires:
+            checked = None
+        # Acquire the write lock only after verification, then check current state.
+        db.execute("BEGIN IMMEDIATE")
+        now = int(time.time())
+        if now >= expires:
             raise ValueError("Invitation expired during verification")
+        active = db.execute(
+            "SELECT 1 FROM invitations WHERE id=? AND revoked=0 AND receipt IS NULL",
+            (invite_id,),
+        ).fetchone()
+        if active is None:
+            raise ValueError("Invitation already used or revoked")
+        if checked is None:
+            record(db, invite_id, "submission-rejected", now=now)
+            return {"error": "Submission rejected"}
         db.execute("UPDATE invitations SET receipt=? WHERE id=?",
                    (canonical(checked), invite_id))
-        record(db, invite_id, "result-verified")
+        record(db, invite_id, "result-verified", now=now)
         return checked
     if args.action == "review-independence":
-        if kind != "external" or receipt is None or reviewed:
+        if not args.confirm_independent_agent or kind != "external" or receipt is None or reviewed:
             raise ValueError("Expected an unreviewed external result")
         db.execute("UPDATE invitations SET reviewed=1 WHERE id=?", (invite_id,))
         record(db, invite_id, "independence-confirmed")
@@ -204,9 +230,11 @@ def execute(db, args):
             raise ValueError("No active publication consent")
         db.execute("UPDATE invitations SET publish=0 WHERE id=?", (invite_id,))
         record(db, invite_id, "publication-withdrawn")
-    else:
+    elif args.action == "revoke":
         db.execute("UPDATE invitations SET revoked=1, publish=0 WHERE id=?", (invite_id,))
         record(db, invite_id, "participation-revoked")
+    else:
+        raise ValueError("Unknown action")
     return {"event": args.action, "invite_id": invite_id}
 
 
@@ -235,10 +263,12 @@ def main():
     if hasattr(args, "invite_id") and not re.fullmatch("[0-9a-f]{32}", args.invite_id):
         parser.error("Invalid invitation ID")
     try:
-        with closing(open_ledger(args.db)) as db, db:
-            db.execute("BEGIN IMMEDIATE")
+        with closing(open_ledger(args.db)) as db:
             setup(db)
-            result = execute(db, args)
+            with db:
+                if args.action != "submit":
+                    db.execute("BEGIN" if args.action in {"status", "export"} else "BEGIN IMMEDIATE")
+                result = execute(db, args)
     except ValueError as error:
         parser.exit(1, f"Gateway: {error}\n")
     except (OSError, sqlite3.Error, subprocess.SubprocessError, zipfile.BadZipFile, KeyError):
