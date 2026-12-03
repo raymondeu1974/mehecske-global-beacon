@@ -48,6 +48,10 @@
     "mode": "local-stdio",
     "manifest_path": "discovery-kit/gateway.json"
   },
+  "external_agent_gateway": {
+    "mode": "offline-supervised-manual-intake",
+    "manifest_path": "agent-gateway/manifest.json"
+  },
   "mehecske_connect": {
     "mode": "local-stdio",
     "release_status": "unpublished",
