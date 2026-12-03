@@ -36,8 +36,8 @@ for live access and [the MCP guide](../discovery-kit/GATEWAY.md) for local MCP.
 
 4. Optionally authorize publication separately via the same channel, using
    the manifest's publication statement and specifying your invitation ID. The
-   exportable evidence contains the random evidence ID, pinned verifier
-   revision and deterministic receipt. To withdraw publication permission or
+   exportable evidence contains a stable digest derived from the invitation ID,
+   the pinned verifier revision and the deterministic receipt. To withdraw publication permission or
    revoke participation, ask the maintainer privately and specify the ID.
    Previously distributed copies and public history may persist.
 

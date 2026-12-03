@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import closing
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -41,6 +42,8 @@ def unique_object(pairs):
 
 def read_submission(path, invite_id):
     limit = MANIFEST["max_submission_bytes"]
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Submission must be a regular local file")
     with path.open("rb") as source:
         raw = source.read(limit + 1)
     if len(raw) > limit:
@@ -121,8 +124,15 @@ def snapshot(db):
     )
     return {
         "protocol": MANIFEST["protocol"], "verifier_revision": PIN,
-        "evidence": [{"evidence_id": invite_id, "receipt": json.loads(receipt)}
-                     for invite_id, receipt in eligible],
+        "evidence": [
+            {
+                "evidence_id": hashlib.sha256(
+                    f"{MANIFEST['protocol']}:evidence:{invite_id}".encode("ascii")
+                ).hexdigest(),
+                "receipt": json.loads(receipt),
+            }
+            for invite_id, receipt in eligible
+        ],
     }
 
 

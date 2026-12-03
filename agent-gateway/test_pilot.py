@@ -5,6 +5,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 import gateway
@@ -27,7 +28,12 @@ class PilotTest(unittest.TestCase):
         return json.loads(process.stdout) if process.stdout else None
 
     def invite(self, kind="external"):
-        invite_id = self.run_gateway("invite", "--kind", kind)["invite_id"]
+        before = int(time.time())
+        invitation = self.run_gateway("invite", "--kind", kind)
+        after = int(time.time())
+        self.assertLessEqual(before + 86400, invitation["expires_utc_unix"])
+        self.assertLessEqual(invitation["expires_utc_unix"], after + 86400)
+        invite_id = invitation["invite_id"]
         self.payload = {
             "protocol": gateway.MANIFEST["protocol"],
             "invite_id": invite_id,
@@ -58,8 +64,12 @@ class PilotTest(unittest.TestCase):
         self.run_gateway("review-independence", invite_id, "--confirm-independent-agent")
         self.run_gateway("allow-publication", invite_id, "--statement", "no", succeeds=False)
         self.run_gateway("allow-publication", invite_id, "--statement", statement)
-        self.assertEqual(self.run_gateway("export")["evidence"],
-                         [{"evidence_id": invite_id, "receipt": receipt}])
+        evidence = self.run_gateway("export")["evidence"]
+        self.assertEqual(len(evidence), 1)
+        self.assertEqual(evidence[0]["receipt"], receipt)
+        self.assertRegex(evidence[0]["evidence_id"], r"^[0-9a-f]{64}$")
+        self.assertNotIn(invite_id, json.dumps(evidence))
+        self.assertEqual(self.run_gateway("export")["evidence"], evidence)
         self.run_gateway("withdraw-publication", invite_id)
         self.assertEqual(self.run_gateway("export")["evidence"], [])
         self.assertEqual(self.run_gateway("status")["active_independence_reviewed_runs"], 1)
@@ -90,6 +100,8 @@ class PilotTest(unittest.TestCase):
 
     def test_invalid_inputs_and_retry(self):
         invite_id = self.invite()
+        self.run_gateway("submit", invite_id, str(self.answer.parent),
+                         "--confirm-sender", succeeds=False)
         self.answer.write_bytes(b" " * 2049)
         self.submit(invite_id, succeeds=False)
         self.answer.write_text('{"invite_id":1,"invite_id":2}', encoding="ascii")
