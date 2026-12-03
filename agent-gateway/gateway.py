@@ -183,6 +183,8 @@ def execute(db, args):
         except (ValueError, RecursionError):
             record(db, invite_id, "submission-rejected")
             return {"error": "Submission rejected"}
+        if int(time.time()) >= expires:
+            raise ValueError("Invitation expired during verification")
         db.execute("UPDATE invitations SET receipt=? WHERE id=?",
                    (canonical(checked), invite_id))
         record(db, invite_id, "result-verified")

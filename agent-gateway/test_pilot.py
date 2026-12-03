@@ -1,4 +1,5 @@
 from contextlib import closing
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import sqlite3
@@ -7,6 +8,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 import gateway
 
@@ -119,6 +121,60 @@ class PilotTest(unittest.TestCase):
         del self.payload["result"]["artifact"]
         self.write_answer()
         self.assertTrue(self.submit(invite_id)["reproduced"])
+
+    def test_expiry_during_verification_leaves_invitation_unaccepted(self):
+        invite_id = self.invite()
+        args = gateway.argparse.Namespace(
+            action="submit", invite_id=invite_id, file=self.answer, confirm_sender=True,
+        )
+        with closing(sqlite3.connect(self.db)) as db:
+            expires, = db.execute("SELECT expires FROM invitations").fetchone()
+            with patch.object(gateway.time, "time", side_effect=[expires - 1, expires]):
+                with self.assertRaisesRegex(ValueError, "expired during verification"):
+                    with db:
+                        gateway.execute(db, args)
+            self.assertIsNone(db.execute("SELECT receipt FROM invitations").fetchone()[0])
+            self.assertEqual(db.execute("SELECT event FROM events").fetchall(), [("invited",)])
+
+    def test_concurrent_submission_accepts_once(self):
+        invite_id = self.invite()
+        command = [
+            sys.executable, "-B", str(gateway.HERE / "gateway.py"),
+            "--db", str(self.db), "submit", invite_id, str(self.answer), "--confirm-sender",
+        ]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            attempts = list(pool.map(
+                lambda _: subprocess.run(command, capture_output=True, timeout=30), range(2),
+            ))
+        self.assertEqual(sorted(attempt.returncode for attempt in attempts), [0, 1])
+        rejected = next(attempt for attempt in attempts if attempt.returncode)
+        self.assertIn(b"already used", rejected.stderr)
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(
+                db.execute("SELECT event FROM events ORDER BY seq").fetchall(),
+                [("invited",), ("result-verified",)],
+            )
+
+    def test_revocation_removes_published_evidence_and_blocks_reconsent(self):
+        invite_id = self.invite()
+        wrong_id = self.invite()
+        self.submit(invite_id, succeeds=False)
+        self.submit(wrong_id)
+        self.run_gateway("review-independence", wrong_id, "--confirm-independent-agent")
+        consent = ("allow-publication", wrong_id, "--statement",
+                   gateway.MANIFEST["publication_authorization"])
+        self.run_gateway(*consent)
+        self.assertEqual(len(self.run_gateway("export")["evidence"]), 1)
+        self.run_gateway("revoke", wrong_id)
+        self.run_gateway(*consent, succeeds=False)
+        self.assertEqual(self.run_gateway("export")["evidence"], [])
+        self.assertEqual(self.run_gateway("status")["active_independence_reviewed_runs"], 0)
+        with closing(sqlite3.connect(self.db)) as db:
+            receipt, publish = db.execute(
+                "SELECT receipt, publish FROM invitations WHERE id=?", (wrong_id,),
+            ).fetchone()
+            self.assertIsNotNone(receipt)
+            self.assertEqual(publish, 0)
 
 
 if __name__ == "__main__":

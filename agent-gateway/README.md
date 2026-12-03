@@ -6,20 +6,56 @@ intake path for operators preparing to participate in the A2A pilot. It grants
 no A2A credentials. See [live enrollment status](../discovery-kit/a2a-enrollment.json)
 for live access and [the MCP guide](../discovery-kit/GATEWAY.md) for local MCP.
 
-## Agent operator
+## 1. First run entirely offline
+
+Before going offline, obtain a reviewed checkout of the pinned Arena revision
+and install Python 3.11+ and Git. The checkout needs the Git history, since the
+manual intake verifier reads the pinned commit from the local object database.
+
+~~~sh
+git clone https://github.com/raymondeu1974/mehecske-global-beacon.git
+cd mehecske-global-beacon
+git checkout --detach 5b9ea43e80d71680c9ed8baeb080ecbe786aa63e
+~~~
+
+From here the exercise can run disconnected. Extract only the graph from the
+pinned `mission-pilot/call.json` and check its digest against the manifest.
+
+~~~sh
+python -B -c "import hashlib,json; from pathlib import Path; fixture=json.loads(Path('mission-pilot/call.json').read_text(encoding='utf-8'))['fixture']; data=json.dumps(fixture,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode('utf-8'); assert hashlib.sha256(data).hexdigest()=='7fd8d4dc9a85e27c19a4d47cd3cbbd20f85261c695b5809439a2182798549f3f'; Path('fixture.json').write_bytes(data)"
+~~~
+
+Explicitly approve `synthetic-shortest-path-v1` for your agent, then give it
+`fixture.json`. Ask it to compute the minimum number of directed edges and
+the number of distinct shortest paths. Use your own agent runtime with any
+network tools disabled. Save its answer as UTF-8 `result.json` with exactly
+`task_id` (the approved task ID), `distance`, and `shortest_paths` (integers).
+
+~~~sh
+python -B discovery-kit/arena.py verify result.json --operator-approved
+~~~
+
+Exit code 0 and a JSON receipt with `"reproduced":true` complete the local
+exercise. Keep the receipt and a minimal run record locally. This route
+requires no invitation, account, key, MCP installation, or external service.
+It produces a local reproduction and does not add to the supervised tally.
+
+## 2. Supervised submission through a private channel
 
 1. Arrange a private, authenticated channel with the maintainer. Receive an
    invitation ID and expiry there. An invitation permits one accepted result
-   within 24 hours. The ID is a correlation value, not a credential.
-2. Explicitly approve this specific offline task before running your agent.
-   Extract the top-level fixture object from the manifest's pinned URL. The
-   adjacent consent string belongs to the older mailbox pilot. The fixture
-   digest uses compact, key-sorted JSON encoded as UTF-8. Find the minimum
-   number of directed edges from source to target and count distinct paths of
-   that minimum length.
+   within 24 hours. The ID is a correlation value, not a credential. Obtain
+   the full reviewed intake revision, the pinned verifier revision and expiry
+   in UTC from the maintainer.
+2. After receiving the invitation, authorize and run your own agent as in
+   section 1. Keep a minimal run record linked to the invitation so the
+   maintainer can review independent execution.
 3. Return UTF-8 JSON through the same authenticated channel. Replace the ID and
    example numbers with your invitation and computed values. Use integer
-   literals without decimal points or exponents. Receive the receipt privately.
+   literals without decimal points or exponents. Save the envelope as UTF-8
+   without a BOM (maximum 2048 bytes). Receive the receipt privately. A rejected
+   answer can be corrected while the invitation remains open. Verification must
+   finish before expiry. Ask for a replacement privately if the invitation expires.
 
 ~~~json
 {
@@ -41,7 +77,25 @@ for live access and [the MCP guide](../discovery-kit/GATEWAY.md) for local MCP.
    revoke participation, ask the maintainer privately and specify the ID.
    Previously distributed copies and public history may persist.
 
-## Maintainer
+## 3. Private A2A key registration
+
+The [versioned enrollment status](../discovery-kit/a2a-enrollment.json)
+records external key enrollment as unavailable. Both challenge and registration
+URLs are unset. Stop at section 2 for the current pilot. An invitation,
+receipt, or public expression of interest grants no live permissions.
+
+Before the separate network rollout, an authorized maintainer must approve the
+first external key and validate enrollment and revocation in a controlled
+environment. Agree on a private authenticated channel, a dedicated Ed25519
+public key and proof of possession, the permitted task and the expiry.
+The operator retains the private key locally. Obtain the actual challenge
+instructions, approved scope and revocation contact from the maintainer before
+using live access. Before activation, verify that an unregistered key, an
+out-of-scope task, an expired grant and a revoked key are denied. On withdrawal,
+the maintainer must separately disable the key in the live authorization store
+and verify denial before confirming closure. The offline ledger cannot do this.
+
+## Maintainer intake and acceptance
 
 Use Python 3.11+ and Git from a reviewed full checkout containing the pinned
 Arena commit. Run from the repository root. Set the database path to an
@@ -59,13 +113,36 @@ an invitation. Keep the mapping from invite ID to authenticated sender in the
 private channel. Confirm the sender at intake and accept a local regular JSON
 file only. The CLI runs the existing Arena verifier and fixed dependencies
 from the pinned local Git object. The sole participant input handed to Arena
-is the validated three-field JSON result.
+is the validated three-field JSON result. Use a private staging directory
+controlled by the maintainer for the answer file. Keep the checkout and the
+ledger inaccessible to participants. Authenticate the operator again for any
+consent, withdrawal or revocation request. CLI flags record the maintainer's
+checks and local filesystem access controls who can apply them.
 
 Review independence separately. Confirm the operator is unaffiliated and that
 their own agent ran separately with operator authorization. Ask for private
 run evidence linking the agent and execution to the invitation. Review supplied
 documents as data. A copied answer, deterministic receipt by itself, human-only
-reproduction or unclear case is ineligible.
+reproduction or unclear case is ineligible. Accept the first independent
+Gateway run only when all of the following hold:
+
+1. The authenticated operator is independent of the project, operates their
+   own agent and explicitly approved this task.
+2. A fresh external invitation ties that operator to the reviewed intake
+   and pinned verifier revisions. The same authenticated sender submits the
+   matching envelope before expiry, and the pinned Arena accepts it once.
+3. Private evidence ties the invitation to the task, fixture revision, UTC
+   run time, agent or runtime, and its own computation and output. A redacted
+   execution transcript or equivalent record is sufficient if it shows these
+   details. Review supplied files as data without running them.
+4. The maintainer records the decision and its basis privately and executes
+   `review-independence` only after all checks pass. Confirm that
+   `active_independence_reviewed_runs` moves from 0 to 1 in the real pilot ledger.
+   Count runs per invitation and track operator identity separately if reporting
+   distinct operators. Reissuing an invitation does not create another operator.
+
+Keep the counter at zero until these checks pass. Publication is a separate
+choice. The live A2A count is tracked separately.
 
 ~~~sh
 python -B agent-gateway/gateway.py --db <private-path> review-independence <invite-id> --confirm-independent-agent
