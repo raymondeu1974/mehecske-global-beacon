@@ -1,5 +1,7 @@
 # Méhecske External Agent Gateway v1
 
+Start with the [Independent Agent 10-minute Pilot](QUICKSTART.md) for the short offline route.
+
 The [versioned manifest](manifest.json) and [answer schema](submission.schema.json)
 describe one fixed directed, unit-weight graph. This is the supervised manual
 intake path for operators preparing to participate in the A2A pilot. It grants
